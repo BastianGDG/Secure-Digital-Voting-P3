@@ -3,6 +3,7 @@ import sqlite3
 import pyotp
 from crypto import hashBcr, hashSha
 import secrets
+from datetime import datetime, timezone
 
 # ---- Setup ------
 
@@ -36,10 +37,18 @@ def getCandidates():
     return parties
 
 def updateToken(result,response):
+
     with sqlite3.connect("voting.db") as conn:
         cursor = conn.cursor()
     token = secrets.token_urlsafe(32)
-    cursor.execute("""UPDATE Sessions SET session_token = ? WHERE voter_id = ?;""", (token,result,))
+
+    cursor.execute("""SELECT * FROM session_view WHERE voter_id = ?""",(result,))
+
+    if(cursor.fetchone()):
+        cursor.execute("""UPDATE Sessions SET session_token = ?, created_at = datetime('now'), expires_at = datetime('now', '+1 hour') WHERE voter_id = ?;""", (token,result,))
+    else:
+        cursor.execute("""INSERT INTO Sessions (voter_id,session_token,has_voted,mfa_verified) VALUES (?,?,0,0)""",(result,token))
+
     conn.commit()
 
     response = response
@@ -49,10 +58,92 @@ def updateToken(result,response):
             token,
              httponly=True,
             #secure=True,
-            samesite="Lax"
+            samesite="Strict"
              )
     
     return response
+
+def register(token,otp):
+    print(f"Token: {token}")
+
+    with sqlite3.connect("voting.db") as conn:
+        cursor = conn.cursor()
+
+    try:
+        cursor.execute("""SELECT Voter_ID FROM Session_view WHERE ((session_token = ?) AND (has_voted = 0)) LIMIT 1;""",(token,))
+        voterID = cursor.fetchone()
+    except:
+        voterID = None
+    
+    if (token is None) or (voterID is None):
+        return redirect("/login")
+
+    print(f"Voter ID: {voterID}")
+    voterID = voterID[0]
+
+    cursor.execute("""SELECT First_name, Last_name FROM Voters WHERE Voter_ID = ? LIMIT 1""",(voterID,))
+    names = cursor.fetchone()
+
+    first_name = names[0]
+    last_name = names[1]
+
+    otp = (pyotp.totp.TOTP(otp).provisioning_uri(name=f'{first_name+last_name}123@google.com', issuer_name='MitID'))
+
+    conn.commit()
+    conn.close()
+    
+    return render_template(
+        "otp.html",
+        onetimepass = otp
+    )
+
+def chk_perms(token,level):
+    with sqlite3.connect("voting.db") as conn:
+        cursor = conn.cursor()
+    if level > 0:
+        cursor.execute("SELECT Voter_ID FROM Session_view WHERE ((session_token = ?) AND (has_voted = 0) AND (MFA_VERIFIED = ?))",(token,level))
+    else:
+        cursor.execute("SELECT Voter_ID FROM Session_view WHERE ((session_token = ?) AND (has_voted = 0))",(token,))
+    result = cursor.fetchone()
+    conn.close()
+    return result
+
+def chk_expiry(token):
+    with sqlite3.connect("voting.db") as conn:
+        cursor = conn.cursor()
+
+    cursor.execute("""SELECT expires_at from SESSION_VIEW WHERE session_token = ?""",(token,))
+    expires_at = cursor.fetchone()
+
+    if(not expires_at):
+        # session doesnt exist
+        return True
+
+    expires_at = expires_at[0]
+
+    expiry = datetime.strptime(expires_at, "%Y-%m-%d %H:%M:%S")
+    now = datetime.now(timezone.utc).replace(tzinfo=None)
+
+    if now >= expiry:
+        cursor.execute("""UPDATE Voters SET MFA_VERIFIED = 0 WHERE voter_id = (SELECT Voter_ID from Session_view WHERE session_token = ?);""", (token,))
+        return True
+    else:
+        # sesion not expired
+        return False
+
+def chk_mfa(token):
+    with sqlite3.connect("voting.db") as conn:
+        cursor = conn.cursor()
+    cursor.execute("""SELECT voter_Id FROM SESSION_VIEW WHERE ((MFA_VERIFIED = 1) AND (sesion_token = ?));""", (token,))
+    result = cursor.fetchone()
+
+    if(result):
+        # User has verified
+        return True
+    else:
+        # User has not verifeid
+        return False
+    
 
 @app.route("/",methods=['GET'])
 def main():
@@ -60,9 +151,8 @@ def main():
             "index.html"
             )
 
-
 @app.route("/login",methods=['GET','POST'])
-def handle_method():
+def handle_method_login():
     if request.method == 'GET': 
         return render_template(
         "login.html"
@@ -81,7 +171,7 @@ def handle_method():
             password_user = cursor.fetchone()
 
             if password_user == None:
-                return {"Status": "Acess denied", "Error": "500"}
+                return {"Status": "Acess denied"}
 
             password_user = password_user[0]    
 
@@ -100,7 +190,7 @@ def handle_method():
                 registered = cursor.fetchone()[0]
 
                 if(registered == True):
-                    response = make_response(redirect("/voting"))
+                    response = make_response(redirect("/two_fac"))
                 else:
                     response = make_response(redirect("/register"))
 
@@ -109,14 +199,79 @@ def handle_method():
                 return response
 
             else:
-                return {"Status": "Acess denied", "Error": "500"}
+                return {"Status": "Acess denied"}
 
     else:
         return {"Status": "Not found", "Error": "404"}
 
+@app.route("/register",methods=['GET','POST'])
+def handle_method_register():
+    token = request.cookies.get("session_token")
 
+    if(chk_expiry(token) == True):
+        return(make_response(redirect("/login")))
+
+    if(not chk_perms(token,0)):
+        print("no perms")
+        return(make_response(redirect("/")))
+
+    otp = pyotp.random_base32()
+
+    if request.method == 'GET':
+        response = register(token,otp)
+        return(response)
+    
+    elif request.method == 'POST':
+        totp = request.form["TOTP"]
+
+        if(otp.verify(totp)):
+            with sqlite3.connect("voting.db") as conn:
+                cursor = conn.cursor()
+            cursor.execute("""SELECT voter_id FROM session_view WHERE session_token = ? LIMIT 1;""",(token,))
+            VoterId = cursor.fetchone()
+
+            if(not VoterId):
+                return(make_response(redirect("/register")))
+
+            VoterId = VoterId[0]
+
+            cursor.execute("""UPDATE Voters SET OTP = ?, MFA_VERIFIED = 1 WHERE voter_id = ?;""", (otp,VoterId))
+        else:
+            return{"Error": "Wrong OTP"}
+    else:
+        return {"Status": "Not found", "Error": "404"}
+
+@app.route("/two_fac",methods=['GET','POST'])
+def handle_method_twofac():
+    token = request.cookies.get("session_token")
+
+    if(chk_expiry(token) == True):
+        return(make_response(redirect("/login")))
+
+    cursor.execute("SELECT Voter_ID WHERE ((session_token = ?) AND (has_voted = 0))",(token,))
+        
+    if(cursor.fetchone() == None):
+            return(make_response(redirect("/")))
+
+    if request.method == 'GET':
+        return render_template(
+            "twofac.html"
+        )
+    
+    elif request.method == 'POST':
+        token = request.cookies.get("session_token")
+        hotp = request.form["HOTP"]
+
+    else:
+        return {"Status": "Not found", "Error": "404"}
+    
 @app.get("/voting")
 def get_voting_sheet():
+    token = request.cookies.get("session_token")
+
+    if(chk_expiry(token) == True):
+        return(make_response(redirect("/login")))
+
     parties = getCandidates()
 
     return render_template(
@@ -129,7 +284,16 @@ def submit_vote():
         with sqlite3.connect("voting.db") as conn:
             cursor = conn.cursor() 
 
+        token = request.cookies.get("session_token")
+
+        if(chk_expiry(token) == True):
+            return(make_response(redirect("/login")))
+         
+        if(cursor.fetchone() == None):
+            return(make_response(redirect("/")))
+        
         try:
+<<<<<<< HEAD
             candidate = request.form.get("candidate")
             party = request.form.get("party")
             blank_vote = request.form.get("blank_vote")
@@ -185,40 +349,59 @@ def submit_vote():
         return render_template("confirmation.html")
             
 @app.get("/register")
+=======
+            candidate = request.form["candidate"]
+            cursor.execute("""SELECT Candidate_id FROM Candidates WHERE Candidate_name = ?""", (candidate,))
+            candidate = cursor.fetchone()
+            vote = candidate[0] # for at sikre os det er en kandidat
+            
+            cursor.execute(
+            "INSERT INTO votes (candidate_id,party_id) VALUES (?,(SELECT party_id FROM Candidates WHERE Candidate_id = ?))",
+            (vote,vote,)
+            ) 
 
-def register():
-    token = request.cookies.get("session_token")
+            cursor.execute("""UPDATE Sessions SET has_voted = 1 WHERE session_token = ?;""", (token))
 
-    with sqlite3.connect("voting.db") as conn:
-        cursor = conn.cursor()
+        except:
+            party = request.form["party"]
+            cursor.execute("""SELECT Party_id FROM Parties WHERE Party_name = ?""", (party,))
+            party = cursor.fetchone() # fetchone() kalder funktionen og henter resultatet fra SQL.
+            vote = party[0]
+            cursor.execute(
+            "INSERT INTO votes (party_id) VALUES (?)",
+                (vote,)
+                )
+            
+        finally:
+            conn.commit()
+            conn.close()
 
-    cursor.execute("""SELECT Voter_ID FROM Session_view WHERE session_token = ? LIMIT 1;""",(token,))
-    voterId = cursor.fetchone()
-    
-    if token is None or voterId is None:
-        return redirect("/login")
+        if vote is None:
+            return{"status": "error"} # her ser vi lige om de har gemt
+        
+        else:
+            return render_template(
+            "confirmation.html",
+                vote = vote
+                )
+        
+@app.get("/reciept")
+def confirmation():
+    token = request.form["session_token"]
+>>>>>>> 5c8574e3bf48f02fe3cc88d300bb32afa0899bfc
 
-    VoterId = VoterId[0]
-
-    cursor.execute("""SELECT First_name FROM Voters WHERE VoterID = ? LIMIT 1""",(VoterId,))
-    name = cursor.fetchone[0]
-    
-    otp = pyotp.random_base32()
-    cursor.execute
-
-    otp = (pyotp.totp.TOTP(otp).provisioning_uri(name=f'{name}@google.com', issuer_name='MitID'))
+    if(chk_expiry(token) == True):
+        return(make_response(redirect("/login")))
 
     return render_template(
-        "otp.html",
-        onetimepass = otp
+        "confirmation.html"
     )
 
 app.run(
     host="127.0.0.1",
-    port=5000,
+    port=80,
     debug=True
 )
-
 
 with sqlite3.connect("voting.db") as conn:
     cursor = conn.cursor()
