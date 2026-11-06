@@ -130,34 +130,60 @@ def submit_vote():
             cursor = conn.cursor() 
 
         try:
-            candidate = request.form["candidate"]
-            cursor.execute("""SELECT Candidate_id FROM Candidates WHERE Candidate_name = ?""", (candidate,))
-            candidate = cursor.fetchone()
-            vote = candidate[0] # for at sikre os det er en kandidat
-            
-            cursor.execute(
-            "INSERT INTO votes (candidate_id,party_id) VALUES (?,(SELECT party_id FROM Candidates WHERE Candidate_id = ?))",
-            (vote,vote,)
-            )   
-        except:
-            party = request.form["party"]
-            cursor.execute("""SELECT Party_id FROM Parties WHERE Party_name = ?""", (party,))
-            party = cursor.fetchone() # fetchone() kalder funktionen og henter resultatet fra SQL.
-            vote = party[0]
-            cursor.execute(
-            "INSERT INTO votes (party_id) VALUES (?)",
-                (vote,)
-                )
-        finally:
-            conn.commit()
-            if vote is None:
-                return{"status": "error"} # her ser vi lige om de har gemt
-            else:
-                return render_template(
-                "confirmation.html",
-                    vote = vote
-                    )
+            candidate = request.form.get("candidate")
+            party = request.form.get("party")
+            blank_vote = request.form.get("blank_vote")
+            vote_choice = request.form.get("vote_choice")
 
+            if (candidate and party) or (candidate and blank_vote) or (party and blank_vote):
+                return {"status": "error", "message": "You can only select one option"}, 400
+
+            if not candidate and not party and not blank_vote:
+                return {"status": "error", "message": "No vote selected"}, 400
+            
+            if candidate:
+                cursor.execute("""SELECT Candidate_id FROM Candidates WHERE Candidate_name = ?""", (candidate,))
+                candidate = cursor.fetchone()
+                if candidate is None:
+                    return {"status": "error", "message": "Candidate not found"}, 400
+
+                vote = candidate[0] # for at sikre os det er en kandidat
+            
+                cursor.execute(
+                "INSERT INTO votes (candidate_id,party_id) VALUES (?,(SELECT party_id FROM Candidates WHERE Candidate_id = ?))",
+                (vote,vote,)
+                )  
+                conn.commit() 
+
+            elif party:
+                party = request.form["party"]
+                cursor.execute("""SELECT Party_id FROM Parties WHERE Party_name = ?""", (party,))
+                party = cursor.fetchone() # fetchone() kalder funktionen og henter resultatet fra SQL.
+                if party is None:
+                    return {"status": "error", "message": "party not found"}, 400
+                vote = party[0]
+                cursor.execute(
+                "INSERT INTO votes (party_id) VALUES (?)",
+                    (vote,)
+                    )
+                conn.commit()
+
+            else:
+                if blank_vote != "true":
+                    return {"status": "error", "message": "Invalid blank vote"}, 400
+                 
+                cursor.execute("INSERT INTO Votes DEFAULT VALUES")
+                conn.commit()
+
+        except Exception:
+                conn.rollback()
+                return {"status": "error"}, 500
+
+        finally:
+            conn.close()
+            
+        return render_template("confirmation.html")
+            
 @app.get("/register")
 
 def register():
