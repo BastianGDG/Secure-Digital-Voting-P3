@@ -3,11 +3,13 @@ from flask_limiter import Limiter
 from flask_limiter.util import get_remote_address
 import sqlite3
 import pyotp
-from crypto import hashBcr, hashSha
+from crypto import hashBcr, hashSha, generate_context, encrypt_vector
 import secrets
 from datetime import datetime
 import logging
 from zoneinfo import ZoneInfo
+from pathlib import Path
+import tenseal as ts
 
 # ---- Setup ------
 
@@ -402,7 +404,16 @@ def submit_vote():
 
     vote_type, vote_value = vote.split(":", 1)
 
+    cursor.execute("""SELECT COUNT(*) FROM Parties""")
+    parties_count = cursor.fetchone()[0]
+    
+    cursor.execute("""SELECT COUNT(*) FROM Candidates""")
+    candidate_count = cursor.fetchone()[0]
+    fullcount = parties_count + candidate_count
+    vote_temp = [0] * fullcount
+
     cursor.execute("""BEGIN TRANSACTION""")
+
 
     try:
         cursor.execute("""UPDATE Voters SET has_voted = 1 WHERE Voter_Id = (SELECT Voter_id from Sessions WHERE session_token = ?);""", (token,))
@@ -411,21 +422,21 @@ def submit_vote():
 
         cursor.execute("""DELETE FROM Sessions WHERE session_token = ?""",(token,))
 
-        cursor.execute("""SELECT COUNT(VoteID) FROM Votes""")
+        cursor.execute("""SELECT COUNT(VoteID) FROM Votes_new""")
         vote_count = cursor.fetchone()
 
         if(vote_count[0]+1 > COUNT):
             logging.warning("VOTES EXCEEDED LIMIT: %s", vote_count[0])
-
+        
 
         if vote_type == "candidate":
             cursor.execute("""SELECT Candidate_id FROM Candidates WHERE Candidate_name = ?""", (vote_value,))
             candidate = cursor.fetchone()
             vote = candidate[0] # for at sikre os det er en kandidat
-            
+            vote_temp[vote + parties_count - 1] = 1
+            vote_enc = encrypt_vector(context, vote_temp)
             cursor.execute(
-            "INSERT INTO votes (candidate_id,party_id,timestamp) VALUES (?,(SELECT party_id FROM Candidates WHERE Candidate_id = ?),(strftime('%Y-%m-%d %H:%M:%f', 'now')))",
-            (vote,vote,)
+            "INSERT INTO Votes_new (Vote,Timestamp) VALUES (?,(strftime('%Y-%m-%d %H:%M:%f', 'now')))", (vote_enc.serialize().hex(),)
             ) 
 
         elif vote_type == "party":
@@ -433,10 +444,10 @@ def submit_vote():
             cursor.execute("""SELECT party_id FROM Parties WHERE Party_name = ?""", (vote_value,))
             party = cursor.fetchone()
             vote = party[0] # for at sikre os det er en kandidat
-            
+            vote_temp[vote - 1] = 1
+            vote_enc = encrypt_vector(context, vote_temp)
             cursor.execute(
-            "INSERT INTO votes (candidate_id,party_id,timestamp) VALUES (?,(SELECT party_id FROM Candidates WHERE Candidate_id = ?),(strftime('%Y-%m-%d %H:%M:%f', 'now')))",
-            (None,vote,)
+            "INSERT INTO votes_new (Vote,Timestamp) VALUES (?,(strftime('%Y-%m-%d %H:%M:%f', 'now')))", (vote_enc.serialize().hex(),)
             ) 
 
         else:
@@ -466,17 +477,24 @@ def confirmation():
     return render_template(
         "confirmation.html"
     )
-
 with sqlite3.connect("voting.db") as conn:
     cursor = conn.cursor()
 cursor.execute("""SELECT COUNT(ELIGIBLE) FROM Voters WHERE Eligible = 1;""")
 
 COUNT = cursor.fetchone()[0]
-
 conn.commit()
 conn.close()
 
 parties,abbreviations = getCandidates()
+
+# check if we have existing context for 
+if Path("context.tenseal").exists() == False:
+    generate_context()
+
+# Open saved context
+with open("context.tenseal", "rb") as file:
+    context = ts.context_from(file.read())
+
 
 app.run(
     host="127.0.0.1",
