@@ -436,7 +436,7 @@ def submit_vote():
             vote_temp[vote + parties_count - 1] = 1
             vote_enc = encrypt_vector(context, vote_temp)
             cursor.execute(
-            "INSERT INTO Votes_new (Vote,Timestamp) VALUES (?,(strftime('%Y-%m-%d %H:%M:%f', 'now')))", (vote_enc.serialize().hex(),)
+            "INSERT INTO Votes_new (Vote,Timestamp) VALUES (?,(strftime('%Y-%m-%d %H:%M:%f', 'now')))", (sqlite3.Binary(vote_enc.serialize()),)
             ) 
 
         elif vote_type == "party":
@@ -447,7 +447,7 @@ def submit_vote():
             vote_temp[vote - 1] = 1
             vote_enc = encrypt_vector(context, vote_temp)
             cursor.execute(
-            "INSERT INTO votes_new (Vote,Timestamp) VALUES (?,(strftime('%Y-%m-%d %H:%M:%f', 'now')))", (vote_enc.serialize().hex(),)
+            "INSERT INTO votes_new (Vote,Timestamp) VALUES (?,(strftime('%Y-%m-%d %H:%M:%f', 'now')))", (sqlite3.Binary(vote_enc.serialize()),)
             ) 
 
         else:

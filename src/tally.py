@@ -16,13 +16,11 @@ candidate_count = cursor.fetchone()[0]
 fullcount = parties_count + candidate_count
 result = [0] * fullcount
 
-cursor.execute("""SELECT vote FROM votes_new""")
+cursor.execute("SELECT Vote FROM Votes_new")
 votes = cursor.fetchall()
 
-for vote in votes:
-       vote_raw = bytes.fromhex(vote[0]) 
-       vote_enc = ts.bfv_vector_from(context, vote_raw)
-       result = result + vote_enc
+for (vote_raw,) in votes:
+    vote_enc = ts.bfv_vector_from(context, vote_raw)
 
 result_dec = result._decrypt()
 
