@@ -10,6 +10,7 @@ import logging
 from zoneinfo import ZoneInfo
 from pathlib import Path
 import tenseal as ts
+from tally import tally
 
 # ---- Setup ------
 
@@ -27,7 +28,7 @@ logging.basicConfig(filename="voting.log",
 logger = logging.getLogger()
 logger.setLevel(logging.DEBUG)
 
-CLOSE_TIME_STRING = "2026-12-13T00:00:00+01:00"
+CLOSE_TIME_STRING = "2026-11-13T00:00:00+01:00"
 CLOSE_TIME = datetime.fromisoformat(CLOSE_TIME_STRING)
 
 LOGIN_MESSAGES = {
@@ -80,7 +81,7 @@ def updateToken(result,response):
     if(cursor.fetchone()):
         cursor.execute("""UPDATE Sessions SET session_token = ?, created_at = datetime('now', '+1 hour'), expires_at = datetime('now', '+1 hour', '+5 minute') WHERE voter_id = ?;""", (token,result,))
     else:
-        cursor.execute("""INSERT INTO Sessions (voter_id,session_token,mfa_verified) VALUES (?,?,0)""",(result,token))
+        cursor.execute("""INSERT INTO Sessions (voter_id,session_token,mfa_verified,created_at,expires_at) VALUES (?,?,0,datetime('now', '+1 hour'),datetime('now', '+1 hour', '+5 minute'))""",(result,token))
 
     conn.commit()
     conn.close()
@@ -181,18 +182,30 @@ def chk_expiry(token):
 @app.before_request
 def block_after_close():
     if datetime.now().astimezone() >= CLOSE_TIME:
-        if request.endpoint != "index":
+        if request.endpoint != "index" and request.endpoint != "results":
+            return redirect(url_for("results"))
+    else:
+        if request.endpoint == "results":
             return redirect(url_for("index"))
 
 @app.errorhandler(429)
 def ratelimit_handler(e):
     return redirect("/login?error=rate_limited")
 
+@app.errorhandler(404)
+def ratelimit_handler():
+    return redirect("/")
+
 @app.route("/")
 def index():
+    if datetime.now().astimezone() >= CLOSE_TIME:
+        status = "View results"
+    else:
+        status = "Login to view candidates"
     return render_template(
         "index.html",
-        closetime=CLOSE_TIME_STRING
+        closetime=CLOSE_TIME_STRING,
+        status = status
     )
 
 @app.route("/login",methods=['GET','POST'])
@@ -206,23 +219,19 @@ def handle_method_login():
         with sqlite3.connect("voting.db") as conn:
             cursor = conn.cursor()
 
-            cpr_hash = request.form["CPR"]
+            cpr_hash = hashSha(request.form["CPR"])
             password = request.form["Password"]
-
-            cpr_hash = hashSha(cpr_hash)
 
             cursor.execute("""SELECT password_hash FROM Voters_view WHERE (CPR_HASH = ? AND ELIGIBLE = TRUE) LIMIT 1;""",(cpr_hash,))
             password_user = cursor.fetchone()
+            if(password_user):
+                password_user = password_user[0]    
+                salt = password_user[:29]
+                password_input = (hashBcr(password,salt.encode('utf-8')))
+                
+            else:
+                password_input = (hashBcr(password,None))
 
-            if password_user == None:
-                logging.info("LOGIN_FAIL ip=%s", request.remote_addr)
-                return make_response(redirect("/login?error=invalid"))
-        
-            password_user = password_user[0]    
-
-            salt = password_user[:29]
-
-            password_input = (hashBcr(password,salt.encode('utf-8')))
             password_input = password_input.decode()
 
             cursor.execute("""SELECT Voter_id FROM Voters_view WHERE (CPR_HASH = ? AND PASSWORD_HASH = ? AND ELIGIBLE = TRUE) LIMIT 1;""",(cpr_hash,password_input,))
@@ -250,7 +259,7 @@ def handle_method_login():
 
             else:
                 logging.info("LOGIN_FAIL ip=%s", request.remote_addr)
-                return make_response(redirect("/login"))
+                return make_response(redirect("/login?error=invalid"))
 
     else:
         return {"Status": "Not found", "Error": "404"}
@@ -387,11 +396,7 @@ def get_voting_sheet():
         )
 
 @app.post("/submit_vote")
-@limiter.limit("4 per minute")
 def submit_vote():
-    with sqlite3.connect("voting.db") as conn:
-        cursor = conn.cursor() 
-
     token = request.cookies.get("session_token")
 
     if(chk_expiry(token) == True):
@@ -404,6 +409,9 @@ def submit_vote():
 
     vote_type, vote_value = vote.split(":", 1)
 
+    with sqlite3.connect("voting.db",isolation_level=None) as conn:
+        cursor = conn.cursor() 
+
     cursor.execute("""SELECT COUNT(*) FROM Parties""")
     parties_count = cursor.fetchone()[0]
     
@@ -412,10 +420,9 @@ def submit_vote():
     fullcount = parties_count + candidate_count
     vote_temp = [0] * fullcount
 
-    cursor.execute("""BEGIN TRANSACTION""")
-
-
     try:
+        cursor.execute("""BEGIN IMMEDIATE""")
+
         cursor.execute("""UPDATE Voters SET has_voted = 1 WHERE Voter_Id = (SELECT Voter_id from Sessions WHERE session_token = ?);""", (token,))
         cursor.execute("""SELECT Voter_ID From Session_view WHERE session_token = ?""",(token,))
         ID = cursor.fetchone()
@@ -477,8 +484,23 @@ def confirmation():
     return render_template(
         "confirmation.html"
     )
+
+@app.get("/results")
+def results():
+
+    result_party, result_member = tally()
+
+    return render_template(
+        "results.html",
+        result_party = result_party,
+        parties = parties,
+        abbreviations = abbreviations,
+        result_member = result_member
+    )
+
 with sqlite3.connect("voting.db") as conn:
     cursor = conn.cursor()
+cursor.execute("""DELETE FROM SESSIONS""")
 cursor.execute("""SELECT COUNT(ELIGIBLE) FROM Voters WHERE Eligible = 1;""")
 
 COUNT = cursor.fetchone()[0]

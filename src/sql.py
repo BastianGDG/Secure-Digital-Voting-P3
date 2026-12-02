@@ -3,6 +3,8 @@ import sqlite3
 conn = sqlite3.connect("voting.db")
 cursor = conn.cursor()
 
+'''
+
 cursor.execute("""CREATE TABLE IF NOT EXISTS Parties (
 party_id INTEGER PRIMARY KEY,
 party_name TEXT NOT NULL,
@@ -51,6 +53,27 @@ for i in cursor:
         parties.append(i)
 
 print(parties)
+
+
+
+cursor.execute("""SELECT VOTE FROM Votes_new LIMIT 1""")
+print(len(cursor.fetchone()[0]))
+
+cursor.execute("""SELECT VOTE FROM Votes_new_old LIMIT 1""")
+print(len(cursor.fetchone()[0]))
+
+for i in range(1000000):
+    cursor.execute("""INSERT INTO VOTES_NEW (VOTEID,VOTE,TIMESTAMP) select voteID+1,vote,timestamp from votes_new order by voteID desc limit 1""")
+
+    
+    '''
+
+
+cursor.execute("""SELECT OTP FROM Voters_view WHERE Voter_id = ?""",(6767,))
+totp = cursor.fetchone()[0]
+
+if totp is None:
+    print("Yes")
 
 
 conn.commit()
