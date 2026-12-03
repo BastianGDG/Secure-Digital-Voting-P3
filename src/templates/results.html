@@ -60,6 +60,9 @@
       color: #64748b; text-decoration: none; transition: color 0.2s ease;
     }
     .back-home:hover { color: #2563eb; }
+
+    .chart { width: 100%; height: 460px; }
+    .chart-empty { padding: 40px 0; text-align: center; color: #64748b; font-size: 14px; }
   </style>
   <!-- ==================== END AI-GENERATED STYLING ==================== -->
 </head>
@@ -80,7 +83,7 @@
     <!-- AI-GENERATED wrapper around the human chart div -->
     <div class="chart-block">
       <!-- ============ HUMAN-WRITTEN (unchanged) ============ -->
-      <div id="myDiv" style="width:500px;height:400px"></div>
+      <div id="resultsChart" class="chart"></div>
       <!-- ========== END HUMAN-WRITTEN ========== -->
     </div>
 
@@ -94,7 +97,7 @@
 
         {% for member in members %}
         <div class="member-row">
-            <h3>{{ member }} : {{ result_member[counter.i] }}</h3>
+            <h3>{{ member }} : {{ result_member[member] }}</h3>
         </div>
         {% set counter.i = counter.i + 1 %}
         {% endfor %}
@@ -108,16 +111,45 @@
 
   <!-- ============ HUMAN-WRITTEN CHART LOGIC (unchanged) ============ -->
   <script src="https://cdn.plot.ly/plotly-latest.min.js"></script>
-  <script>
-  const data = [{
-      values: {{ result_party | tojson }},
-      labels: {{ parties.keys() | list | tojson }},
+<script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
+<script>
+  const values = {{ (party_sum) | tojson }};
+  const labels = {{ parties.keys() | list | tojson }};
+  const total  = values.reduce((a, b) => a + b, 0);
+  const el     = document.getElementById('resultsChart');
+
+  if (total === 0) {
+    el.innerHTML = '<p class="chart-empty">No votes have been counted yet.</p>';
+  } else {
+    Plotly.newPlot(el, [{
       type: 'pie',
-      name: 'Result Pie'
-  }];
-  const layout = { height: 400, width: 500 };
-  Plotly.newPlot('myDiv', data, layout);
-  </script>
+      values: values,
+      labels: labels,
+      hole: 0.45,                        // donut, total shown in the middle
+      sort: false,                       // keep the same party order as the list below
+      direction: 'clockwise',
+      textinfo: 'percent',
+      textposition: 'inside',
+      insidetextorientation: 'horizontal',
+      hovertemplate: '<b>%{label}</b><br>%{value} votes (%{percent})<extra></extra>',
+      marker: { line: { color: '#ffffff', width: 2 } }
+    }], {
+      autosize: true,
+      margin: { t: 10, b: 10, l: 10, r: 10 },
+      paper_bgcolor: 'rgba(0,0,0,0)',    // blends with the light grey card
+      plot_bgcolor: 'rgba(0,0,0,0)',
+      xaxis: { visible: false },         // never show a coordinate grid
+      yaxis: { visible: false },
+      showlegend: true,
+      legend: { orientation: 'h', x: 0.5, xanchor: 'center', y: -0.05 },
+      font: { family: '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
+              color: '#334155', size: 12 },
+      uniformtext: { minsize: 10, mode: 'hide' },   // hide labels on slices too small to read
+      annotations: [{ text: '<b>' + total + '</b><br>votes', showarrow: false,
+                      font: { size: 16, color: '#1e293b' } }]
+    }, { responsive: true, displayModeBar: false });
+  }
+</script>
   <!-- ================ END HUMAN-WRITTEN CHART LOGIC ================ -->
 </body>
 </html>

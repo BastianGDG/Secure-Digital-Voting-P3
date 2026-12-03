@@ -7,40 +7,58 @@ import time
 def tally():
     start = time.time()
 
-    with open("context.tenseal", "rb") as file:
-        context = ts.context_from(file.read())
 
     with sqlite3.connect("voting.db") as conn:
             cursor = conn.cursor()
 
-    cursor.execute("""SELECT COUNT(*) FROM Parties""")
-    parties_count = cursor.fetchone()[0]
-        
-    cursor.execute("""SELECT COUNT(*) FROM Candidates""")
-    candidate_count = cursor.fetchone()[0]
-    fullcount = parties_count + candidate_count
-    result = [0] * fullcount
+    cursor.execute("""SELECT VoteId FROM votes_new limit 1""")       
+    if(cursor.fetchone()):
+        with open("context.tenseal", "rb") as file:
+            context = ts.context_from(file.read())
 
-    cursor.execute("SELECT Vote FROM Votes_new")
-    votes = cursor.fetchall()
+        cursor.execute("""SELECT COUNT(party_id) FROM Parties""")
+        parties_count = cursor.fetchone()[0]
+            
+        cursor.execute("""SELECT COUNT(candidate_id) FROM Candidates""")
+        candidate_count = cursor.fetchone()[0]
+        fullcount = parties_count + candidate_count
+        result = [0] * fullcount
 
-    for (vote_raw,) in votes:
-        vote_enc = ts.bfv_vector_from(context, vote_raw)
-        result = result + vote_enc
+        cursor.execute("SELECT Vote FROM Votes_new")
+        votes = cursor.fetchall()
 
-    result = result._decrypt()
+        for (vote_raw,) in votes:
+            vote_enc = ts.bfv_vector_from(context, vote_raw)
+            result = result + vote_enc
 
-    parties = result[:10]
-    candidates = result[10:]
+        result = result._decrypt()
 
-    print("result:", str(result))
-    print("parties:", str(parties))
-    print("candidates:", str(candidates))
+        parties = result[:parties_count]
+        candidates = result[parties_count:]
 
-    conn.commit()
-    conn.close()
+        #print("result:", str(result))
+        #print("parties:", str(parties))
+        print("candidates:", str(candidates))
 
-    end = time.time()
-    print(f'Elapsed: {end - start:.2f} seconds')
+        party_sum = []
 
-    return parties,candidates
+        for i in range(parties_count):
+            #print(i)
+            cursor.execute("""SELECT candidate_id FROM CANDIDATES WHERE PARTY_ID = ?""",(i+1,))
+            party_sum.append(0)
+            party_sum[i] += parties[i]
+            for (id,) in cursor.fetchall():
+                #print(id)
+                #print(party_sum)
+                party_sum[i] += candidates[id-1]
+
+        cursor.execute("SELECT candidate_id, candidate_name FROM Candidates")
+        result_member = {name: candidates[cid - 1] for cid, name in cursor.fetchall()}
+
+        conn.commit()
+        conn.close()
+        return parties, result_member, party_sum
+    else:
+        return None, None
+
+tally()

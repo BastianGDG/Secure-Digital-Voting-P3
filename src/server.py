@@ -28,7 +28,7 @@ logging.basicConfig(filename="voting.log",
 logger = logging.getLogger()
 logger.setLevel(logging.DEBUG)
 
-CLOSE_TIME_STRING = "2026-11-13T00:00:00+01:00"
+CLOSE_TIME_STRING = "2026-12-13T00:00:00+01:00"
 CLOSE_TIME = datetime.fromisoformat(CLOSE_TIME_STRING)
 
 LOGIN_MESSAGES = {
@@ -487,15 +487,15 @@ def confirmation():
 
 @app.get("/results")
 def results():
-
-    result_party, result_member = tally()
+    result_party, result_member, party_sum = tally()
 
     return render_template(
         "results.html",
         result_party = result_party,
         parties = parties,
         abbreviations = abbreviations,
-        result_member = result_member
+        result_member = result_member,
+        party_sum = party_sum
     )
 
 with sqlite3.connect("voting.db") as conn:

@@ -190,4 +190,3 @@ def makeCandidates(amount,parties):
     conn.commit()
     conn.close()
     
-lookupSeed(3)
