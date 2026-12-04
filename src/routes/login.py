@@ -1,11 +1,12 @@
-from flask import Blueprint, Flask, request, render_template, redirect, make_response
-from flask_limiter import Limiter
-from server import LOGIN_MESSAGES, limiter, updateToken, logger
+from flask import Blueprint, Flask, request, render_template, redirect, url_for
+from config import LOGIN_MESSAGES, limiter
+from tools import updateToken
 from crypto import hashBcr, hashSha
 import logging
 import sqlite3
 
-login_bp = Blueprint("login", __name__, url_prefix="/login")
+logger = logging.getLogger(__name__)
+login_bp = Blueprint("login", __name__)
 
 @login_bp.route("/login",methods=['GET','POST'])
 @limiter.limit("20 per minute")
@@ -44,12 +45,12 @@ def handle_method_login():
                 registered = row[0]
                 voted = row[1]
 
-                if(voted == True):
-                    return make_response(redirect("/reciept"))
-                elif(registered == True):
-                    response = make_response(redirect("/two_fac"))
+                if voted:
+                    return redirect(url_for("results_reciept.confirmation"))
+                elif registered:
+                    response = redirect(url_for("Authentication.handle_method_twofac"))
                 else:
-                    response = make_response(redirect("/register"))
+                    response = redirect(url_for("Authentication.handle_method_register>"))
 
                 logging.info("LOGIN_SUCCESS voter_id=%s ip=%s", result, request.remote_addr)
                 response = updateToken(result,response)
@@ -58,7 +59,7 @@ def handle_method_login():
 
             else:
                 logging.info("LOGIN_FAIL ip=%s", request.remote_addr)
-                return make_response(redirect("/login?error=invalid"))
+                return redirect(url_for("login.handle_method_login", error="no_acess")) 
 
     else:
         return {"Status": "Not found", "Error": "404"}

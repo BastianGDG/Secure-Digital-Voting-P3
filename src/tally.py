@@ -3,8 +3,7 @@ from crypto import decrypt_vector
 import tenseal as ts
 import time
 
-
-def tally():
+def count():
     start = time.time()
 
 
@@ -61,4 +60,4 @@ def tally():
     else:
         return None, None
 
-tally()
+count()
