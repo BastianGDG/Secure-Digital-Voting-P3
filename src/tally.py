@@ -2,6 +2,7 @@ import sqlite3
 from crypto import decrypt_vector
 import tenseal as ts
 import time
+from config import fullcount, parties_count
 
 def count():
     start = time.time()
@@ -15,12 +16,6 @@ def count():
         with open("context.tenseal", "rb") as file:
             context = ts.context_from(file.read())
 
-        cursor.execute("""SELECT COUNT(party_id) FROM Parties""")
-        parties_count = cursor.fetchone()[0]
-            
-        cursor.execute("""SELECT COUNT(candidate_id) FROM Candidates""")
-        candidate_count = cursor.fetchone()[0]
-        fullcount = parties_count + candidate_count
         result = [0] * fullcount
 
         cursor.execute("SELECT Vote FROM Votes_new")
@@ -59,7 +54,7 @@ def count():
         
         end = time.time()
         
-        print(f"Elapsed time: {start-end}")
+        print(f"Elapsed time: {end-start}")
         
         return parties, result_member, party_sum
     else:
