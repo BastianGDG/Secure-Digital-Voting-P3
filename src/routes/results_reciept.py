@@ -6,7 +6,7 @@ from tally import count
 results_reciept_bp = Blueprint("results_reciept", __name__)
 
 @results_reciept_bp.get("/reciept")
-@limiter.limit("10 per minute")
+@limiter.limit("20 per minute")
 def confirmation():
     return render_template(
         "confirmation.html"

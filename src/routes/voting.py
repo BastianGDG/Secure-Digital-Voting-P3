@@ -10,7 +10,7 @@ logger = logging.getLogger(__name__)
 voting_bp = Blueprint("Voting", __name__)
 
 @voting_bp.get("/voting")
-@limiter.limit("6 per minute")
+@limiter.limit("12 per minute")
 def get_voting_sheet():
     token = request.cookies.get("session_token")
 
@@ -24,6 +24,7 @@ def get_voting_sheet():
         )
 
 @voting_bp.post("/submit_vote")
+@limiter.limit("6 per minute")
 def submit_vote():
     token = request.cookies.get("session_token")
 

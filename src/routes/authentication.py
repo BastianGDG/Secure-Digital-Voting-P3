@@ -9,7 +9,7 @@ logger = logging.getLogger(__name__)
 auth_bp = Blueprint("Authentication", __name__)
 
 @auth_bp.route("/register",methods=['GET','POST'])
-@limiter.limit("20 per minute")
+@limiter.limit("10 per minute",methods=['POST'])
 def handle_method_register():
     token = request.cookies.get("session_token")
 
@@ -69,7 +69,7 @@ def handle_method_register():
         return(response)
 
 @auth_bp.route("/two_fac",methods=['GET','POST'])
-@limiter.limit("20 per minute")
+@limiter.limit("10 per minute",methods=['POST'])
 def handle_method_twofac():
     token = request.cookies.get("session_token")
 

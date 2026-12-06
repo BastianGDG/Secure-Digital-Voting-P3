@@ -9,7 +9,7 @@ logger = logging.getLogger(__name__)
 login_bp = Blueprint("login", __name__)
 
 @login_bp.route("/login",methods=['GET','POST'])
-@limiter.limit("20 per minute")
+@limiter.limit("10 per minute",methods=['POST'])
 def handle_method_login():
     if request.method == 'GET':
         error = LOGIN_MESSAGES.get(request.args.get("error"))
