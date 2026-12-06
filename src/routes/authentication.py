@@ -58,7 +58,7 @@ def handle_method_register():
             conn.commit()
             conn.close()
 
-            return(updateToken(VoterId,redirect(url_for("login.handle_method_login"))))
+            return(updateToken(VoterId,redirect(url_for("Voting.get_voting_sheet"))))
         else:
             conn.close()
             response = register(token,totp,error="Incorrect code. Please try again with the current code from your app.")
@@ -113,7 +113,7 @@ def handle_method_twofac():
             conn.commit()
             conn.close()
 
-            response = redirect(url_for("Authentication.handle_method_register")) 
+            response = redirect(url_for("Voting.get_voting_sheet")) 
 
             return(updateToken(voterID,response))
 

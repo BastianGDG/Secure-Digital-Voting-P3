@@ -50,7 +50,7 @@ def handle_method_login():
                 elif registered:
                     response = redirect(url_for("Authentication.handle_method_twofac"))
                 else:
-                    response = redirect(url_for("Authentication.handle_method_register>"))
+                    response = redirect(url_for("Authentication.handle_method_register"))
 
                 logging.info("LOGIN_SUCCESS voter_id=%s ip=%s", result, request.remote_addr)
                 response = updateToken(result,response)

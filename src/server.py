@@ -15,23 +15,25 @@ def create_app():
     app = Flask(__name__)
 
     limiter.init_app(app)
-
+    
     @app.before_request
     def block_after_close():
+        allowed_after_close = {"index", "results_reciept.results", "static"}
+
         if datetime.now().astimezone() >= CLOSE_TIME:
-            if request.endpoint != "index" and request.endpoint != "results":
+            if request.endpoint not in allowed_after_close:
                 return redirect(url_for("results_reciept.results"))
         else:
             if request.endpoint == "results_reciept.results":
                 return redirect(url_for("index"))
-
+            
     @app.errorhandler(429)
     def ratelimit_handler(e):
         return redirect(url_for("login.handle_method_login", error="rate_limited"))
 
     @app.errorhandler(404)
     def notfound_handler(e):
-        return redirect(url_for("login.handle_method_login"))
+        return redirect(url_for("index"))
 
     @app.route("/")
     def index():

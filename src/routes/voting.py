@@ -1,9 +1,9 @@
 from flask import Blueprint, redirect, render_template, request, url_for
-from config import limiter, context, COUNT
+from config import limiter, context, COUNT, vote_temp, parties_count
 from tools import chk_expiry, chk_perms, parties, abbreviations
 import sqlite3
 import logging
-from crypto import encrypt_vector
+from crypto import encrypt_vector, nullifierHash
 from flask_limiter.util import get_remote_address
 
 logger = logging.getLogger(__name__)
@@ -15,7 +15,7 @@ def get_voting_sheet():
     token = request.cookies.get("session_token")
 
     if(token == None or chk_expiry(token) == True or not chk_perms(token,1)):
-        return redirect(url_for("login.login", error="expired"))
+        return redirect(url_for("login.handle_method_login", error="expired"))
 
     return render_template(
         "voting.html",
@@ -28,10 +28,9 @@ def submit_vote():
     token = request.cookies.get("session_token")
 
     if(chk_expiry(token) == True):
-        return redirect(url_for("login.login", error="expired"))
-
-    if(not chk_perms(token,1)):
-        return redirect(url_for("login.login", error="no_acess"))  
+        return redirect(url_for("login.handle_method_login", error="expired"))
+    elif(not chk_perms(token,1)):
+        return redirect(url_for("login.handle_method_login", error="no_acess"))  
 
     vote = request.form.get("vote")
 
@@ -40,18 +39,15 @@ def submit_vote():
     with sqlite3.connect("voting.db",isolation_level=None) as conn:
         cursor = conn.cursor() 
 
-    cursor.execute("""SELECT COUNT(*) FROM Parties""")
-    parties_count = cursor.fetchone()[0]
-    
-    cursor.execute("""SELECT COUNT(*) FROM Candidates""")
-    candidate_count = cursor.fetchone()[0]
-    fullcount = parties_count + candidate_count
-    vote_temp = [0] * fullcount
-
     try:
         cursor.execute("""BEGIN IMMEDIATE""")
 
-        cursor.execute("""UPDATE Voters SET has_voted = 1 WHERE Voter_Id = (SELECT Voter_id from Sessions WHERE session_token = ?);""", (token,))
+        cursor.execute("""UPDATE Voters SET has_voted = 1 WHERE Voter_Id = (SELECT Voter_id from Sessions WHERE session_token = ?) AND has_voted = 0;""", (token,))
+        
+        if cursor.rowcount != 1:
+            cursor.execute("""ROLLBACK""")
+            return {"status": "error"}  
+        
         cursor.execute("""SELECT Voter_ID From Session_view WHERE session_token = ?""",(token,))
         ID = cursor.fetchone()
 
@@ -63,7 +59,8 @@ def submit_vote():
         if(vote_count[0]+1 > COUNT):
             logging.warning("VOTES EXCEEDED LIMIT: %s", vote_count[0])
         
-
+        nullifier = nullifierHash(ID)
+        
         if vote_type == "candidate":
             cursor.execute("""SELECT Candidate_id FROM Candidates WHERE Candidate_name = ?""", (vote_value,))
             candidate = cursor.fetchone()
@@ -71,7 +68,7 @@ def submit_vote():
             vote_temp[vote + parties_count - 1] = 1
             vote_enc = encrypt_vector(context, vote_temp)
             cursor.execute(
-            "INSERT INTO Votes_new (Vote,Timestamp) VALUES (?,(strftime('%Y-%m-%d %H:%M:%f', 'now')))", (sqlite3.Binary(vote_enc.serialize()),)
+            "INSERT INTO Votes_new (Vote,Nullifier_hash,Timestamp) VALUES (?,?,(strftime('%Y-%m-%d %H:%M:%f', 'now')))", (sqlite3.Binary(vote_enc.serialize()),nullifier,)
             ) 
 
         elif vote_type == "party":

@@ -1,6 +1,11 @@
 import bcrypt
 import hashlib
 import tenseal as ts
+import hmac
+import os
+from dotenv import load_dotenv
+
+load_dotenv()
 
 def hashBcr(password,salt):
     bytes = password.encode('utf-8')
@@ -24,6 +29,14 @@ def hashSha(password):
     hex_dig = hash_object.hexdigest()
 
     return hex_dig
+
+def nullifierHash(id):
+    id = str(id).encode('utf-8')
+    
+    secret = os.getenv("SECRET").encode('utf-8')
+    
+    sig = hmac.new(secret, id, hashlib.sha256).hexdigest()
+    return sig
 
 #   ↓↓      Homomorphic encryption      ↓↓     
 

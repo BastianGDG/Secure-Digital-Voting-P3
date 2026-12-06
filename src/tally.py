@@ -37,7 +37,7 @@ def count():
 
         #print("result:", str(result))
         #print("parties:", str(parties))
-        print("candidates:", str(candidates))
+        #print("candidates:", str(candidates))
 
         party_sum = []
 
@@ -56,6 +56,11 @@ def count():
 
         conn.commit()
         conn.close()
+        
+        end = time.time()
+        
+        print(f"Elapsed time: {start-end}")
+        
         return parties, result_member, party_sum
     else:
         return None, None
