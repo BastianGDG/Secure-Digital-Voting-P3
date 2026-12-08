@@ -43,7 +43,9 @@ def submit_vote():
     try:
         cursor.execute("""BEGIN IMMEDIATE""")
 
-        cursor.execute("""UPDATE Voters SET has_voted = 1 WHERE Voter_Id = (SELECT Voter_id from Sessions WHERE session_token = ?) AND has_voted = 0;""", (token,))
+        cursor.execute("""UPDATE Voters SET has_voted = 1 
+        WHERE Voter_Id = (SELECT Voter_id from Sessions WHERE session_token = ?) 
+        AND has_voted = 0;""", (token,))
         
         if cursor.rowcount != 1:
             cursor.execute("""ROLLBACK""")
@@ -64,23 +66,34 @@ def submit_vote():
         
         if vote_type == "candidate":
             cursor.execute("""SELECT Candidate_id FROM Candidates WHERE Candidate_name = ?""", (vote_value,))
+
             candidate = cursor.fetchone()
             vote = candidate[0] # for at sikre os det er en kandidat
             vote_temp[vote + parties_count - 1] = 1
             vote_enc = encrypt_vector(context, vote_temp)
+            
             cursor.execute(
-            "INSERT INTO Votes_new (Vote,Nullifier_hash,Timestamp) VALUES (?,?,(strftime('%Y-%m-%d %H:%M:%f', 'now')))", (sqlite3.Binary(vote_enc.serialize()),nullifier,)
+            """INSERT INTO Votes_new 
+            (Vote,Nullifier_hash,Timestamp) 
+            VALUES 
+            (?,?,(strftime('%Y-%m-%d %H:%M:%f', 'now')))""", (sqlite3.Binary(vote_enc.serialize()),nullifier,)
             ) 
 
         elif vote_type == "party":
             print(vote_value)
+
             cursor.execute("""SELECT party_id FROM Parties WHERE Party_name = ?""", (vote_value,))
+
             party = cursor.fetchone()
             vote = party[0] # for at sikre os det er en kandidat
             vote_temp[vote - 1] = 1
             vote_enc = encrypt_vector(context, vote_temp)
+
             cursor.execute(
-            "INSERT INTO votes_new (Vote,Timestamp) VALUES (?,(strftime('%Y-%m-%d %H:%M:%f', 'now')))", (sqlite3.Binary(vote_enc.serialize()),)
+            """INSERT INTO votes_new 
+            (Vote,Timestamp) 
+            VALUES 
+            (?,(strftime('%Y-%m-%d %H:%M:%f', 'now')))""", (sqlite3.Binary(vote_enc.serialize()),)
             ) 
 
         else:

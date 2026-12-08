@@ -7,7 +7,6 @@ from config import fullcount, parties_count
 def count():
     start = time.time()
 
-
     with sqlite3.connect("voting.db") as conn:
             cursor = conn.cursor()
 
@@ -55,7 +54,12 @@ def count():
         end = time.time()
         
         print(f"Elapsed time: {end-start}")
-        
+
+        result_file = open("results.txt","w",encoding="utf-8")
+        result_file.write(f"{parties}\n")
+        result_file.write(f"{result_member}\n")
+        result_file.write(f"{party_sum}")
+
         return parties, result_member, party_sum
     else:
         return None, None

@@ -46,9 +46,16 @@ def updateToken(result,response):
     cursor.execute("""SELECT * FROM session_view WHERE ((voter_id = ?) AND ((Select has_voted FROM Voters WHERE Voter_id = ?) = 0))""",(result,result,))
 
     if(cursor.fetchone()):
-        cursor.execute("""UPDATE Sessions SET session_token = ?, created_at = datetime('now', '+1 hour'), expires_at = datetime('now', '+1 hour', '+5 minute') WHERE voter_id = ?;""", (token,result,))
+        cursor.execute("""UPDATE Sessions SET 
+                session_token = ?, 
+                created_at = datetime('now', '+1 hour'), 
+                expires_at = datetime('now', '+1 hour', '+5 minute') 
+        WHERE voter_id = ?;""", (token,result,))
     else:
-        cursor.execute("""INSERT INTO Sessions (voter_id,session_token,mfa_verified,created_at,expires_at) VALUES (?,?,0,datetime('now', '+1 hour'),datetime('now', '+1 hour', '+5 minute'))""",(result,token))
+        cursor.execute("""INSERT INTO Sessions 
+            (voter_id,session_token,mfa_verified,created_at,expires_at) 
+        VALUES 
+            (?,?,0,datetime('now', '+1 hour'),datetime('now', '+1 hour', '+5 minute'))""",(result,token))
 
     conn.commit()
     conn.close()

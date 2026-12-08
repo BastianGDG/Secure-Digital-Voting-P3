@@ -4,6 +4,7 @@ from crypto import hashSha, hashBcr
 import pyotp
 import secrets
 
+
 # This file is purely utility and not part of the main logic
 
 def registerPerson():
@@ -122,8 +123,10 @@ def makePeople(amount):
             otp = None
         else: 
             otp = pyotp.random_base32()
-            
-        cursor.execute("""INSERT INTO Voters (first_name,last_name,cpr_hash,eligible,password_hash,has_registered,otp,has_voted) VALUES (?,?,?,?,?,?,?,0);""",(first_name,last_name,cpr,eligible,password,has_registered,otp,))
+
+        id = secrets.randbelow(2**63 - 1) + 1
+
+        cursor.execute("""INSERT INTO Voters (voter_id,first_name,last_name,cpr_hash,eligible,password_hash,has_registered,otp,has_voted) VALUES (?,?,?,?,?,?,?,?,0);""",(id,first_name,last_name,cpr,eligible,password,has_registered,otp,))
         cursor.execute("""INSERT INTO seeds (seed,VoterID) VALUES (?,(SELECT last_insert_rowid() FROM Voters))""",(s,))   
         
 
@@ -190,3 +193,5 @@ def makeCandidates(amount,parties):
     conn.commit()
     conn.close()
     
+
+lookupSeed(244186693353754050)
