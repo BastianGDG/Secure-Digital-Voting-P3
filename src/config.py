@@ -17,7 +17,7 @@ LOGIN_MESSAGES = {
     "rate_limited": "Too many attempts. Please wait a minute and try again.",
 }
 
-CLOSE_TIME_STRING = "2026-12-13T00:00:00+01:00"
+CLOSE_TIME_STRING = "2026-11-13T00:00:00+01:00"
 CLOSE_TIME = datetime.fromisoformat(CLOSE_TIME_STRING)
 
 limiter = Limiter(key_func=get_remote_address)

@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Results Pending - Secure Voting Platform</title>
+  <style>
+    :root { --primary:#2563eb; --muted:#64748b; --border:#e2e8f0; --ink:#0f172a; }
+    * { box-sizing:border-box; }
+    body { margin:0; min-height:100vh; display:grid; place-items:center; padding:24px;
+      font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;
+      background:radial-gradient(circle at top right,#1e293b,#0f172a 60%,#020617); color:var(--ink); }
+    main { width:100%; max-width:540px; background:#fff; border-radius:20px; padding:42px 34px;
+      text-align:center; box-shadow:0 20px 40px -15px rgba(0,0,0,.4); position:relative; overflow:hidden; }
+    main::before { content:""; position:absolute; top:0; left:0; right:0; height:4px;
+      background:linear-gradient(90deg,#2563eb,#38bdf8,#10b981); }
+    .icon { width:70px; height:70px; border-radius:50%; background:#eff6ff; color:var(--primary);
+      display:grid; place-items:center; margin:0 auto 20px; }
+    .icon svg { width:36px; height:36px; }
+    .badge { display:inline-block; background:#eff6ff; color:var(--primary); padding:7px 14px;
+      border-radius:999px; font-size:12px; font-weight:700; letter-spacing:.05em; text-transform:uppercase; }
+    h1 { margin:18px 0 12px; font-size:28px; letter-spacing:-.025em; }
+    .intro { color:var(--muted); line-height:1.65; font-size:15px; margin:0 0 26px; }
+    .notice { background:#f8fafc; border:1px solid var(--border); border-radius:14px;
+      padding:20px; text-align:left; margin-bottom:24px; }
+    .notice h2 { font-size:16px; margin:0 0 9px; }
+    .notice p { margin:0; font-size:14px; line-height:1.6; color:#475569; }
+    .button { display:block; background:var(--primary); color:#fff; border-radius:11px;
+      padding:14px 18px; text-decoration:none; font-size:15px; font-weight:600; }
+    .button:hover { background:#1d4ed8; }
+    .foot { color:var(--muted); font-size:13px; margin:20px 0 0; }
+    @media(max-width:480px) { main { padding:34px 22px; } h1 { font-size:24px; } }
+  </style>
+</head>
+<body>
+  <main>
+    <div class="icon" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path>
+      </svg>
+    </div>
+    <span class="badge">Voting Closed</span>
+    <h1>Election Results Are Being Prepared</h1>
+    <p class="intro">The voting period has concluded. Results are not available yet while the votes are being tallied and verified.</p>
+    <section class="notice" aria-label="Results status">
+      <h2>What happens next?</h2>
+      <p>Once the tally has been completed and the results are ready for publication, they will be available on the results page. Thank you for your patience.</p>
+    </section>
+    <a class="button" href="/results">Check Results Again</a>
+    <p class="foot">You can return later to check for updates.</p>
+  </main>
+</body>
+</html>

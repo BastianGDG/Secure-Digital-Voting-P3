@@ -3,6 +3,7 @@ from crypto import decrypt_vector
 import tenseal as ts
 import time
 from config import fullcount, parties_count
+import json
 
 def count():
     start = time.time()
@@ -55,13 +56,32 @@ def count():
         
         print(f"Elapsed time: {end-start}")
 
-        result_file = open("results.txt","w",encoding="utf-8")
-        result_file.write(f"{parties}\n")
-        result_file.write(f"{result_member}\n")
-        result_file.write(f"{party_sum}")
+        print(result_member)
 
-        return parties, result_member, party_sum
+        res_dicts = {
+                "parties": parties,
+                "result_member": result_member,
+                "party_sum": party_sum
+        
+                    }
+
+        print(f"The results are:\n {res_dicts}")
+        choice = input("Do you wish to publish them? Y/N \n")
+
+        if str(choice) == "Y":
+
+            print("Results have been published")
+            
+            json_str = json.dumps(res_dicts, indent=4,ensure_ascii=False)
+            with open("results.json","w",encoding="utf-8") as f:
+                f.write(json_str)
+
+            return True 
+        else:
+            print("Results have been denied, nothing was published")
+
+            return False
     else:
-        return None, None
+        return False
 
 count()
