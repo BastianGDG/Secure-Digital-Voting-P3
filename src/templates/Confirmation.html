@@ -1,11 +1,86 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
-    <title>Success</title>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Success</title>
+
+  <!-- ============================================================
+       AI-GENERATED STYLING (CSS + layout markup)
+       Matches the design system used in index/login/twofac.
+       ============================================================ -->
+  <style>
+    :root {
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --bg-gradient: radial-gradient(circle at top right, #1e293b, #0f172a 60%, #020617);
+      --surface: #ffffff;
+      --text-main: #0f172a;
+      --text-muted: #64748b;
+      --accent-green: #10b981;
+      --shadow-card: 0 25px 50px -12px rgba(11, 15, 25, 0.45);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0;
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; }
+    body {
+      min-height: 100vh; display: flex; align-items: center; justify-content: center;
+      background: var(--bg-gradient); padding: 1.5rem; color: var(--text-main);
+    }
+    .confirm-card {
+      background: var(--surface); width: 100%; max-width: 440px;
+      border-radius: 1.25rem; padding: 2.5rem 2rem; box-shadow: var(--shadow-card);
+      position: relative; overflow: hidden; text-align: center;
+    }
+    .confirm-card::before {
+      content: ""; position: absolute; top: 0; left: 0; right: 0; height: 4px;
+      background: linear-gradient(90deg, #2563eb, #38bdf8, #10b981);
+    }
+    .success-badge {
+      display: inline-flex; align-items: center; justify-content: center;
+      width: 64px; height: 64px; background: #ecfdf5; color: var(--accent-green);
+      border-radius: 50%; margin-bottom: 1.25rem;
+      box-shadow: 0 4px 6px -1px rgba(16, 185, 129, 0.15);
+    }
+    .success-badge svg { width: 32px; height: 32px; }
+    .status-pill {
+      display: inline-flex; align-items: center; gap: 0.375rem;
+      font-size: 0.75rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em;
+      color: var(--accent-green); background: #ecfdf5;
+      padding: 0.25rem 0.75rem; border-radius: 9999px; margin-bottom: 0.75rem;
+    }
+    .status-dot {
+      width: 6px; height: 6px; background: var(--accent-green); border-radius: 50%;
+      box-shadow: 0 0 0 2px rgba(16, 185, 129, 0.2);
+    }
+    h2 { font-size: 1.65rem; font-weight: 700; letter-spacing: -0.025em; margin-bottom: 0.5rem; }
+    .subtitle { font-size: 0.9rem; color: var(--text-muted); line-height: 1.5; }
+    .back-home {
+      display: inline-block; margin-top: 1.75rem; font-size: 0.85rem; font-weight: 500;
+      color: var(--text-muted); text-decoration: none; transition: color 0.2s ease;
+    }
+    .back-home:hover { color: var(--primary); }
+    @media (max-width: 480px) { .confirm-card { padding: 2rem 1.25rem; } }
+  </style>
+  <!-- ==================== END AI-GENERATED STYLING ==================== -->
 </head>
 <body>
+  <!-- AI-GENERATED: card wrapper, icon, pill, subtitle, link -->
+  <main class="confirm-card">
+    <div class="success-badge" aria-hidden="true">
+      <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5" />
+      </svg>
+    </div>
+    <div>
+      <span class="status-pill"><span class="status-dot"></span>Ballot Received</span>
+    </div>
+
+    <!-- ============ HUMAN-WRITTEN CONTENT (unchanged) ============ -->
     <h2>Vote successfully registered</h2>
-</form>
-    </a>    
+    <!-- ================= END HUMAN-WRITTEN CONTENT ================ -->
+
+    <p class="subtitle">Your vote has been securely recorded. You may now close this window.</p>
+    <a href="/" class="back-home">&larr; Return to platform overview</a>
+  </main>
 </body>
 </html>

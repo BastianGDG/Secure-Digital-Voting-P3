@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Digital Ballot - Secure Voting Platform</title>
+
+  <!-- ============================================================
+       AI-GENERATED STYLING (CSS + wrapper markup / classes)
+       Matches the design system used in voting.html.
+       ============================================================ -->
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0;
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+    body {
+      min-height: 100vh; display: flex; justify-content: center; align-items: flex-start;
+      background: radial-gradient(circle at top right, #1e293b, #0f172a 60%, #020617);
+      color: #0f172a; padding: 40px 20px;
+    }
+    .container {
+      background: #ffffff; width: 100%; max-width: 680px; padding: 40px 32px;
+      border-radius: 20px; position: relative; overflow: hidden;
+      box-shadow: 0 20px 40px -15px rgba(0, 0, 0, 0.4), 0 0 1px 1px rgba(255, 255, 255, 0.1);
+    }
+    .container::before {
+      content: ""; position: absolute; top: 0; left: 0; right: 0; height: 4px;
+      background: linear-gradient(90deg, #2563eb, #38bdf8, #10b981);
+    }
+    .header { text-align: center; margin-bottom: 32px; }
+    .badge {
+      display: inline-flex; align-items: center; gap: 6px; background: #eff6ff; color: #2563eb;
+      padding: 6px 14px; border-radius: 9999px; font-size: 13px; font-weight: 600; margin-bottom: 16px;
+    }
+    .badge svg { width: 14px; height: 14px; }
+    .header h1 { font-size: 26px; font-weight: 700; margin-bottom: 6px; }
+    .header p { font-size: 14px; color: #64748b; }
+
+    .chart-block {
+      background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 14px;
+      padding: 16px; margin-bottom: 24px; display: flex; justify-content: center; overflow-x: auto;
+    }
+    .party-block {
+      background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 14px;
+      padding: 20px; margin-bottom: 20px;
+    }
+    .party-block h2 {
+      font-size: 18px; font-weight: 700; color: #1e293b;
+      margin-bottom: 14px; padding-bottom: 8px; border-bottom: 1px solid #e2e8f0;
+    }
+    .member-row {
+      padding: 10px 14px; margin: 0 0 8px 16px; border-radius: 8px;
+      border: 1px solid #f1f5f9; background: #ffffff;
+    }
+    .member-row h3 {
+      font-size: 15px; font-weight: 500; color: #334155;
+      font-variant-numeric: tabular-nums;
+    }
+    .back-home {
+      display: block; text-align: center; margin-top: 12px; font-size: 0.85rem; font-weight: 500;
+      color: #64748b; text-decoration: none; transition: color 0.2s ease;
+    }
+    .back-home:hover { color: #2563eb; }
+
+    .chart { width: 100%; height: 460px; }
+    .chart-empty { padding: 40px 0; text-align: center; color: #64748b; font-size: 14px; }
+  </style>
+  <!-- ==================== END AI-GENERATED STYLING ==================== -->
+</head>
+<body>
+  <!-- AI-GENERATED: container + header -->
+  <div class="container">
+    <div class="header">
+      <div class="badge">
+        <svg fill="currentColor" viewBox="0 0 20 20">
+          <path fill-rule="evenodd" d="M2.166 4.999A11.954 11.954 0 0010 1.944 11.954 11.954 0 0017.834 5c.11.65.166 1.32.166 2.001 0 5.225-3.34 9.67-8 11.317C5.34 16.67 2 12.225 2 7c0-.682.057-1.35.166-2.001zm11.541 3.708a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"></path>
+        </svg>
+        Official Election Results
+      </div>
+      <h1>Election Results</h1>
+      <p>Tallied votes per party and per candidate.</p>
+    </div>
+
+    <!-- AI-GENERATED wrapper around the human chart div -->
+    <div class="chart-block">
+      <!-- ============ HUMAN-WRITTEN (unchanged) ============ -->
+      <div id="resultsChart" class="chart"></div>
+      <!-- ========== END HUMAN-WRITTEN ========== -->
+    </div>
+
+    <!-- ============ HUMAN-WRITTEN JINJA LOGIC (unchanged) ============
+         Only CSS classes were added; expressions/loops are untouched. -->
+    {% set counter = namespace(i=0) %}
+
+    {% for party, members in parties.items() %}
+    <div class="party-block">
+        <h2>{{ party }} ( {{ abbreviations[loop.index0] }} ) : {{ result_party[loop.index0] }}</h2>
+
+        {% for member in members %}
+        <div class="member-row">
+            <h3>{{ member }} : {{ result_member[member] }}</h3>
+        </div>
+        {% set counter.i = counter.i + 1 %}
+        {% endfor %}
+    </div>
+    {% endfor %}
+    <!-- ================ END HUMAN-WRITTEN JINJA LOGIC ================ -->
+
+    <!-- AI-GENERATED -->
+    <a href="/" class="back-home">&larr; Return to platform overview</a>
+  </div>
+
+  <!-- ============ HUMAN-WRITTEN CHART LOGIC (unchanged) ============ -->
+  <script src="https://cdn.plot.ly/plotly-latest.min.js"></script>
+<script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
+<script>
+  const values = {{ (party_sum) | tojson }};
+  const labels = {{ parties.keys() | list | tojson }};
+  const total  = values.reduce((a, b) => a + b, 0);
+  const el     = document.getElementById('resultsChart');
+
+  if (total === 0) {
+    el.innerHTML = '<p class="chart-empty">No votes have been counted yet.</p>';
+  } else {
+    Plotly.newPlot(el, [{
+      type: 'pie',
+      values: values,
+      labels: labels,
+      hole: 0.45,                        // donut, total shown in the middle
+      sort: false,                       // keep the same party order as the list below
+      direction: 'clockwise',
+      textinfo: 'percent',
+      textposition: 'inside',
+      insidetextorientation: 'horizontal',
+      hovertemplate: '<b>%{label}</b><br>%{value} votes (%{percent})<extra></extra>',
+      marker: { line: { color: '#ffffff', width: 2 } }
+    }], {
+      autosize: true,
+      margin: { t: 10, b: 10, l: 10, r: 10 },
+      paper_bgcolor: 'rgba(0,0,0,0)',    // blends with the light grey card
+      plot_bgcolor: 'rgba(0,0,0,0)',
+      xaxis: { visible: false },         // never show a coordinate grid
+      yaxis: { visible: false },
+      showlegend: true,
+      legend: { orientation: 'h', x: 0.5, xanchor: 'center', y: -0.05 },
+      font: { family: '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
+              color: '#334155', size: 12 },
+      uniformtext: { minsize: 10, mode: 'hide' },   // hide labels on slices too small to read
+      annotations: [{ text: '<b>' + total + '</b><br>votes', showarrow: false,
+                      font: { size: 16, color: '#1e293b' } }]
+    }, { responsive: true, displayModeBar: false });
+  }
+</script>
+  <!-- ================ END HUMAN-WRITTEN CHART LOGIC ================ -->
+</body>
+</html>
