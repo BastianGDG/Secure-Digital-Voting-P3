@@ -105,8 +105,6 @@ def handle_method_twofac():
 
         if(not totp):
             return(redirect(url_for("Authentication.handle_method_register")))
-        
-        logging.info("%s",pyotp.TOTP(totp).now())
 
         if(pyotp.TOTP(totp).verify(otp)):
             cursor.execute("""UPDATE Sessions SET mfa_verified = 1 WHERE voter_id = ?""", (voterID,))

@@ -33,16 +33,16 @@ def submit_vote():
     elif(not chk_perms(token,1)):
         return redirect(url_for("login.handle_method_login", error="no_acess"))  
 
-    vote = request.form.get("vote")
-
-    vote_type, vote_value = vote.split(":", 1)
-
     with sqlite3.connect("voting.db",isolation_level=None) as conn:
         cursor = conn.cursor() 
 
     vote_temp = [0] * fullcount
 
     try:
+        vote = request.form.get("vote")
+        
+        vote_type, vote_value = vote.split(":", 1)
+
         cursor.execute("""BEGIN IMMEDIATE""")
 
         cursor.execute("""UPDATE Voters SET has_voted = 1 
@@ -82,8 +82,6 @@ def submit_vote():
             ) 
 
         elif vote_type == "party":
-            print(vote_value)
-
             cursor.execute("""SELECT party_id FROM Parties WHERE Party_name = ?""", (vote_value,))
 
             party = cursor.fetchone()

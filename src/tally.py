@@ -58,8 +58,6 @@ def count():
         
         print(f"Elapsed time: {end-start}")
 
-        print(result_member)
-
         res_dicts = {
                 "parties": parties,
                 "result_member": result_member,
@@ -71,11 +69,6 @@ def count():
         choice = input("Do you wish to publish them? Y/N \n")
 
         if str(choice) == "Y":
-            cursor.execute("""select vote from votes_new limit 1""")
-            vote = cursor.fetchone()[0]
-            vote_enc = ts.bfv_vector_from(context, vote)
-            dec = decrypt_vector(vote_enc)
-            print(dec)
             print("Results have been published")
             
             json_str = json.dumps(res_dicts, indent=4,ensure_ascii=False)

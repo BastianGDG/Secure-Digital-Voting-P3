@@ -2,7 +2,7 @@ import sqlite3
 import secrets
 import logging
 from config import logger
-from datetime import datetime
+from datetime import datetime, timezone
 import pyotp
 from flask import render_template, redirect
 from zoneinfo import ZoneInfo
@@ -73,8 +73,6 @@ def updateToken(result,response):
     return response
 
 def register(token,totp,error=None):
-    print(f"Token: {token}")
-
     with sqlite3.connect("voting.db") as conn:
         cursor = conn.cursor()
 
@@ -138,8 +136,8 @@ def chk_expiry(token):
     expiry = row[0]
     voter_id = row[1]
 
-    expiry = datetime.strptime(expiry, "%Y-%m-%d %H:%M:%S")
-    now = datetime.now(ZoneInfo("Europe/Copenhagen")).replace(tzinfo=None)
+    expiry = datetime.strptime(expiry, "%Y-%m-%d %H:%M:%S").replace(tzinfo=timezone.utc)
+    now = datetime.now(timezone.utc)
 
     if now >= expiry:
         logging.debug("COOKIE EXPIRED FOR SESSION: session_id=%s",voter_id)
