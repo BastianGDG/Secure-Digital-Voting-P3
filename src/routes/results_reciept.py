@@ -22,7 +22,7 @@ def results():
     if results_cache is None:
 
         if Path("results.json").exists():
-            with open("results.json","r") as f:
+            with open("results.json","r",encoding="utf-8") as f:
                 results_cache = json.load(f)
 
         else:

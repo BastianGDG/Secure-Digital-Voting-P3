@@ -194,4 +194,4 @@ def makeCandidates(amount,parties):
     conn.close()
     
 
-lookupSeed(244186693353754050)
+registerPerson()

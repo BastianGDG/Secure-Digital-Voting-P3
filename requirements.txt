@@ -1,0 +1,6 @@
+Flask
+Flask-Limiter
+bcrypt
+pyotp
+python-dotenv
+tenseal

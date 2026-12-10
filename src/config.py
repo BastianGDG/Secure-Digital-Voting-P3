@@ -7,7 +7,7 @@ import tenseal as ts
 from crypto import generate_context
 import sqlite3
 
-HOST = '127.0.0.1'
+HOST = '0.0.0.0'
 PORT = 443
 
 LOGIN_MESSAGES = {
@@ -17,7 +17,7 @@ LOGIN_MESSAGES = {
     "rate_limited": "Too many attempts. Please wait a minute and try again.",
 }
 
-CLOSE_TIME_STRING = "2026-11-13T00:00:00+01:00"
+CLOSE_TIME_STRING = "2026-11-24T00:00:00+01:00"
 CLOSE_TIME = datetime.fromisoformat(CLOSE_TIME_STRING)
 
 limiter = Limiter(key_func=get_remote_address)
@@ -51,7 +51,7 @@ parties_count = cursor.fetchone()[0]
 cursor.execute("""SELECT COUNT(*) FROM Candidates""")
 candidate_count = cursor.fetchone()[0]
 fullcount = parties_count + candidate_count
-vote_temp = [0] * fullcount
+
 
 conn.commit()
 conn.close()

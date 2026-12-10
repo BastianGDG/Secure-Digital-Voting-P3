@@ -1,5 +1,5 @@
 from flask import Blueprint, redirect, render_template, request, url_for
-from config import limiter, context, COUNT, vote_temp, parties_count
+from config import limiter, context, COUNT, fullcount, parties_count
 from tools import chk_expiry, chk_perms, parties, abbreviations
 import sqlite3
 import logging
@@ -39,6 +39,8 @@ def submit_vote():
 
     with sqlite3.connect("voting.db",isolation_level=None) as conn:
         cursor = conn.cursor() 
+
+    vote_temp = [0] * fullcount
 
     try:
         cursor.execute("""BEGIN IMMEDIATE""")
@@ -91,9 +93,9 @@ def submit_vote():
 
             cursor.execute(
             """INSERT INTO votes_new 
-            (Vote,Timestamp) 
+            (Vote,nullifier_hash,Timestamp) 
             VALUES 
-            (?,(strftime('%Y-%m-%d %H:%M:%f', 'now')))""", (sqlite3.Binary(vote_enc.serialize()),)
+            (?,?,(strftime('%Y-%m-%d %H:%M:%f', 'now')))""", (sqlite3.Binary(vote_enc.serialize()),nullifier,)
             ) 
 
         else:

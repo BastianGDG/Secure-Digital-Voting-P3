@@ -18,12 +18,14 @@ def count():
 
         result = [0] * fullcount
 
+        
         cursor.execute("SELECT Vote FROM Votes_new")
         votes = cursor.fetchall()
 
         for (vote_raw,) in votes:
             vote_enc = ts.bfv_vector_from(context, vote_raw)
-            result = result + vote_enc
+
+            result += vote_enc
 
         result = result._decrypt()
 
@@ -50,7 +52,7 @@ def count():
         result_member = {name: candidates[cid - 1] for cid, name in cursor.fetchall()}
 
         conn.commit()
-        conn.close()
+    
         
         end = time.time()
         
@@ -69,13 +71,17 @@ def count():
         choice = input("Do you wish to publish them? Y/N \n")
 
         if str(choice) == "Y":
-
+            cursor.execute("""select vote from votes_new limit 1""")
+            vote = cursor.fetchone()[0]
+            vote_enc = ts.bfv_vector_from(context, vote)
+            dec = decrypt_vector(vote_enc)
+            print(dec)
             print("Results have been published")
             
             json_str = json.dumps(res_dicts, indent=4,ensure_ascii=False)
             with open("results.json","w",encoding="utf-8") as f:
                 f.write(json_str)
-
+            conn.close()
             return True 
         else:
             print("Results have been denied, nothing was published")

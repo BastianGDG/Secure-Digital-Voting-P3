@@ -28,7 +28,7 @@ source .venv/bin/activate
 Install the Python dependencies:
 
 ```bash
-pip install flask flask-limiter bcrypt pyotp python-dotenv tenseal
+pip install -r requirements.txt
 ```
 
 Create a `.env` file in the project root and set a private application secret:
