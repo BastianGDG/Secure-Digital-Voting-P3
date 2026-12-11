@@ -4,8 +4,24 @@ import tenseal as ts
 import time
 from config import fullcount, parties_count
 import json
+import math
 
 def count():
+    print("Performance mode")
+    print("1: Light (≈500MB of ram)")
+    print("2: Normal (≈1.5GB of ram)")
+    print("2: Heavy (≈5GB of ram)")
+    mode = input('Select mode:')
+
+    # vpr = votes per round
+    match mode:
+        case "1":
+            vpr = 2674
+        case "2":
+            vpr = 8021
+        case "3":
+            vpr = 26738
+
     start = time.time()
 
     with sqlite3.connect("voting.db") as conn:
@@ -19,13 +35,21 @@ def count():
         result = [0] * fullcount
 
         
-        cursor.execute("SELECT Vote FROM Votes_new")
-        votes = cursor.fetchall()
+        cursor.execute("""SELECT MAX(VOTEID) FROM Votes_new""")
+        votecount = cursor.fetchone()[0]
 
-        for (vote_raw,) in votes:
-            vote_enc = ts.bfv_vector_from(context, vote_raw)
+        for round in range(math.ceil(votecount/vpr)):
+            cursor.execute("""SELECT VoteID, Vote FROM Votes_new WHERE VoteID > ? AND VoteID <= ?""",(vpr*round, vpr*(round+1)))
+            votes = cursor.fetchall()
+            for (voteid, vote_raw,) in votes:
+                if vote_raw is None:
+                    continue
 
-            result += vote_enc
+                vote_enc = ts.bfv_vector_from(context, vote_raw)
+                result += vote_enc
+
+                if voteid == votecount:
+                    break
 
         result = result._decrypt()
 
