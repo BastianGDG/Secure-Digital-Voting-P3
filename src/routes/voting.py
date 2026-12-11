@@ -109,7 +109,7 @@ def submit_vote():
 
     except:
         cursor.execute("""ROLLBACK""")
-        logging.warning("VOTE_FAILED ip=%s", get_remote_address)
+        logging.warning("VOTE_FAILED ip=%s", get_remote_address())
         response = {"status": "error"} 
 
     finally:
