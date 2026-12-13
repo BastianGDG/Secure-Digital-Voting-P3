@@ -10,16 +10,16 @@ def count():
     print("Performance mode")
     print("1: Light (≈500MB of ram)")
     print("2: Normal (≈1.5GB of ram)")
-    print("2: Heavy (≈5GB of ram)")
+    print("3: Heavy (≈5GB of ram)")
     mode = input('Select mode:')
 
     # vpr = votes per round
     match mode:
-        case "1":
+        case 1:
             vpr = 2674
-        case "2":
+        case 2:
             vpr = 8021
-        case "3":
+        case _:
             vpr = 26738
 
     start = time.time()
@@ -27,7 +27,7 @@ def count():
     with sqlite3.connect("voting.db") as conn:
             cursor = conn.cursor()
 
-    cursor.execute("""SELECT VoteId FROM votes_new limit 1""")       
+    cursor.execute("""SELECT Vote_Id FROM votes limit 1""")       
     if(cursor.fetchone()):
         with open("context.tenseal", "rb") as file:
             context = ts.context_from(file.read())
@@ -35,11 +35,11 @@ def count():
         result = [0] * fullcount
 
         
-        cursor.execute("""SELECT MAX(VOTEID) FROM Votes_new""")
+        cursor.execute("""SELECT MAX(VOTE_ID) FROM Votes""")
         votecount = cursor.fetchone()[0]
 
         for round in range(math.ceil(votecount/vpr)):
-            cursor.execute("""SELECT VoteID, Vote FROM Votes_new WHERE VoteID > ? AND VoteID <= ?""",(vpr*round, vpr*(round+1)))
+            cursor.execute("""SELECT Vote_ID, Vote FROM Votes WHERE Vote_ID > ? AND Vote_ID <= ?""",(vpr*round, vpr*(round+1)))
             votes = cursor.fetchall()
             for (voteid, vote_raw,) in votes:
                 if vote_raw is None:
@@ -80,7 +80,8 @@ def count():
         
         end = time.time()
         
-        print(f"Elapsed time: {end-start}")
+        print(f"Elapsed time: {end-start:.3f}")
+        conn.close()      
 
         res_dicts = {
                 "parties": parties,
@@ -93,12 +94,11 @@ def count():
         choice = input("Do you wish to publish them? Y/N \n")
 
         if str(choice) == "Y":
-            print("Results have been published")
-            
             json_str = json.dumps(res_dicts, indent=4,ensure_ascii=False)
             with open("results.json","w",encoding="utf-8") as f:
                 f.write(json_str)
             conn.close()
+            print("Results have been published")
             return True 
         else:
             print("Results have been denied, nothing was published")

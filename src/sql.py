@@ -1,4 +1,7 @@
 import sqlite3
+import pyotp
+import random
+
 
 conn = sqlite3.connect("voting.db")
 cursor = conn.cursor()
@@ -61,13 +64,10 @@ print(len(cursor.fetchone()[0]))
 
 cursor.execute("""SELECT VOTE FROM Votes_new_old LIMIT 1""")
 print(len(cursor.fetchone()[0]))
+'''
 
-for i in range(1000000):
-    cursor.execute("""INSERT INTO VOTES_NEW (VOTEID,VOTE,TIMESTAMP) select voteID+1,vote,timestamp from votes_new order by voteID desc limit 1""")
-
-    
-    '''
-
+for i in range(90000):
+    cursor.execute("""INSERT INTO VOTES(VOTE_ID,VOTE,timestamp,NULLIFIER_HASH) values ((select count(vote_id) from votes) + 1,(select vote from votes limit 1),(select timestamp from votes limit 1),?)""",(pyotp.random_base32(),))
 
 cursor.execute("""SELECT OTP FROM Voters_view WHERE Voter_id = ?""",(6767,))
 totp = cursor.fetchone()[0]

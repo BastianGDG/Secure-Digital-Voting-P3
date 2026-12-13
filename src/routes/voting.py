@@ -58,7 +58,7 @@ def submit_vote():
 
         cursor.execute("""DELETE FROM Sessions WHERE session_token = ?""",(token,))
 
-        cursor.execute("""SELECT COUNT(VoteID) FROM Votes_new""")
+        cursor.execute("""SELECT COUNT(Vote_ID) FROM Votes""")
         vote_count = cursor.fetchone()
 
         if(vote_count[0]+1 > COUNT):
@@ -75,7 +75,7 @@ def submit_vote():
             vote_enc = encrypt_vector(context, vote_temp)
             
             cursor.execute(
-            """INSERT INTO Votes_new 
+            """INSERT INTO Votes
             (Vote,Nullifier_hash,Timestamp) 
             VALUES 
             (?,?,(strftime('%Y-%m-%d %H:%M:%f', 'now')))""", (sqlite3.Binary(vote_enc.serialize()),nullifier,)
@@ -90,7 +90,7 @@ def submit_vote():
             vote_enc = encrypt_vector(context, vote_temp)
 
             cursor.execute(
-            """INSERT INTO votes_new 
+            """INSERT INTO votes
             (Vote,nullifier_hash,Timestamp) 
             VALUES 
             (?,?,(strftime('%Y-%m-%d %H:%M:%f', 'now')))""", (sqlite3.Binary(vote_enc.serialize()),nullifier,)
