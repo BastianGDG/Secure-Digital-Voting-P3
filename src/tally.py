@@ -34,13 +34,13 @@ def count():
 
         result = [0] * fullcount
 
-        
         cursor.execute("""SELECT MAX(VOTE_ID) FROM Votes""")
         votecount = cursor.fetchone()[0]
 
         for round in range(math.ceil(votecount/vpr)):
-            cursor.execute("""SELECT Vote_ID, Vote FROM Votes WHERE Vote_ID > ? AND Vote_ID <= ?""",(vpr*round, vpr*(round+1)))
+            cursor.execute("""SELECT Vote_ID, Vote FROM Votes LIMIT ? OFFSET ?""",(vpr, vpr*round))
             votes = cursor.fetchall()
+
             for (voteid, vote_raw,) in votes:
                 if vote_raw is None:
                     continue
@@ -97,7 +97,6 @@ def count():
             json_str = json.dumps(res_dicts, indent=4,ensure_ascii=False)
             with open("results.json","w",encoding="utf-8") as f:
                 f.write(json_str)
-            conn.close()
             print("Results have been published")
             return True 
         else:

@@ -36,6 +36,7 @@ def nullifierHash(id):
     secret = os.getenv("SECRET").encode('utf-8')
     
     sig = hmac.new(secret, id, hashlib.sha256).hexdigest()
+    
     return sig
 
 #   ↓↓      Homomorphic encryption      ↓↓     
