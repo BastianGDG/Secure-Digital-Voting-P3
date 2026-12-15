@@ -22,17 +22,13 @@ def handle_method_register():
     with sqlite3.connect("voting.db") as conn:
         cursor = conn.cursor()
 
-    cursor.execute("""SELECT has_registered FROM voters_view WHERE Voter_ID = ((SELECT Voter_ID FROM Session_VIEW WHERE session_token = ?));""",(token,))
-    if(cursor.fetchone()[0] == 1):
-        return(redirect(url_for("Authentication.handle_method_twofac")))
-
-    cursor.execute("""SELECT voter_id FROM session_view WHERE session_token = ? LIMIT 1;""",(token,))
-    VoterId = cursor.fetchone()
-
-    if(not VoterId):
+    cursor.execute("""SELECT voters.has_registered, voters.voter_id FROM voters INNER JOIN sessions ON voters.voter_id = sessions.voter_id WHERE session_token = ? LIMIT 1;""",(token,))
+    if (result := cursor.fetchone()) is None:
         return redirect(url_for("login.handle_method_login", error="no_access"))
-
-    VoterId = VoterId[0]
+    elif result[0] == 1:
+        return(redirect(url_for("Authentication.handle_method_twofac")))
+    else:
+        VoterId = result[1]
 
     cursor.execute("""SELECT OTP FROM Voters_view WHERE Voter_id = ?""",(VoterId,))
     totp = cursor.fetchone()[0]

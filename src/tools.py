@@ -76,15 +76,12 @@ def register(token,totp,error=None):
 
     try:
         cursor.execute("""SELECT Voter_ID FROM Session_view WHERE (session_token = ?) LIMIT 1;""",(token,))
-        voterID = cursor.fetchone()
+        voterID = cursor.fetchone()[0]
     except:
         voterID = None
     
     if (token is None) or (voterID is None):
         return redirect("/login")
-
-    print(f"Voter ID: {voterID}")
-    voterID = voterID[0]
 
     cursor.execute("""SELECT First_name, Last_name FROM Voters WHERE Voter_ID = ? LIMIT 1""",(voterID,))
     names = cursor.fetchone()

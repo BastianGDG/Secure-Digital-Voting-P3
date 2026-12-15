@@ -7,7 +7,7 @@ import tenseal as ts
 from crypto import generate_context
 import sqlite3
 
-HOST = '0.0.0.0'
+HOST = '127.0.0.1'
 PORT = 443
 
 LOGIN_MESSAGES = {
