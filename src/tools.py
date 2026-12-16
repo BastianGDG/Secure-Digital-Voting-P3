@@ -1,11 +1,12 @@
 import sqlite3
 import secrets
 import logging
-from config import logger
 from datetime import datetime, timezone
 import pyotp
 from flask import render_template, redirect
 from zoneinfo import ZoneInfo
+
+logger = logging.getLogger(__name__)
 
 def getCandidates():
     with sqlite3.connect("voting.db") as conn:

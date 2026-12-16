@@ -1,5 +1,4 @@
 import sqlite3
-from crypto import decrypt_vector
 import tenseal as ts
 import time
 from config import fullcount, parties_count

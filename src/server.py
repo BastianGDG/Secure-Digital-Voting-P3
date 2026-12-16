@@ -7,7 +7,7 @@ from routes.authentication import auth_bp
 from routes.voting import voting_bp
 from routes.results_reciept import results_reciept_bp
 from config import PORT, HOST, CLOSE_TIME, CLOSE_TIME_STRING, limiter
-from flask import Flask, request, render_template, redirect, url_for, make_response
+from flask import Flask, request, render_template, redirect, url_for
 
 # ---- Setup ------
 
