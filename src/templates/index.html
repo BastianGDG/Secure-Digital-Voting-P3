@@ -104,6 +104,17 @@
       box-shadow: 0 0 0 2px rgba(16, 185, 129, 0.2);
     }
 
+        .status-pill.closed {
+        color: #b91c1c;
+        background: #fef2f2;
+    }
+
+    .status-pill.closed .status-dot {
+        background-color: #ef4444;
+        box-shadow: none;
+    }
+
+
     /* 4. Headings & Subtitles */
     h1 {
       font-size: 1.75rem;
@@ -248,12 +259,17 @@
       </svg>
     </div>
 
-    <div>
-      <span class="status-pill">
+<div>
+    <span class="status-pill {{ 'closed' if election_closed else '' }}">
         <span class="status-dot"></span>
-        Ballot Session Open
-      </span>
-    </div>
+
+        {% if election_closed %}
+            Ballot Session Closed
+        {% else %}
+            Ballot Session Open
+        {% endif %}
+    </span>
+</div>
 
     <h1>Secure Voting Platform</h1>
     <p class="subtitle">Cast your ballot securely and transparently. Your encrypted vote directly influences our community decisions.</p>

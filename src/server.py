@@ -39,12 +39,16 @@ def create_app():
     def index():
         if datetime.now().astimezone() >= CLOSE_TIME:
             status = "View results"
+            election_closed = True
         else:
             status = "Login to view candidates"
+            election_closed = False
+
         return render_template(
             "index.html",
             closetime=CLOSE_TIME_STRING,
-            status = status
+            status = status,
+            election_closed = election_closed
         )
 
     app.register_blueprint(login_bp)

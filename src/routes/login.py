@@ -59,7 +59,7 @@ def handle_method_login():
 
             else:
                 logging.info("LOGIN_FAIL ip=%s", request.remote_addr)
-                return redirect(url_for("login.handle_method_login", error="no_acess")) 
+                return redirect(url_for("login.handle_method_login", error="no_access")) 
 
     else:
         return {"Status": "Not found", "Error": "404"}
